@@ -1,0 +1,20 @@
+# Taquillas Baleares — Apache-instellingen (Xel / cPanel)
+#
+# Doel: index.html voorrang geven boven een eventueel achtergebleven
+# WordPress index.php, en statische bestanden lang laten cachen.
+#
+# Krijg je na het uploaden een 500-foutmelding, dan staat deze host geen
+# .htaccess toe: verwijder dit bestand en de site werkt weer.
+
+<IfModule mod_dir.c>
+  DirectoryIndex index.html index.php
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/x-icon "access plus 1 year"
+  ExpiresByType application/pdf "access plus 1 month"
+</IfModule>

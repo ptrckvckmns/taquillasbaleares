@@ -51,7 +51,14 @@
           <span class="kicker">Hablemos</span>
           <h2>Envíenos un mensaje</h2>
 
-          <form id="contact-form" novalidate>
+          <form id="contact-form" action="contact.php" method="post" novalidate>
+            <!-- Tijdstempel + honingpot: spamwering, onzichtbaar voor bezoekers -->
+            <input type="hidden" name="_ts" id="form-ts" value="">
+            <div class="hp-field" aria-hidden="true">
+              <label for="website">No rellen</label>
+              <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+            </div>
+
             <div class="field-row">
               <div class="field">
                 <label for="name">Nombre *</label>

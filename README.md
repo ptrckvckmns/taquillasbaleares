@@ -7,7 +7,8 @@ Herbouw van **https://taquillasbaleares.es/** op basis van de web-archive-snapsh
 De oorspronkelijke site was een WordPress-installatie met het Avada-thema (inclusief
 Slider Revolution). Omdat de site na de IP-verhuizing niet meer bereikbaar was, is
 hier een volledig statische, dependency-vrije versie gemaakt: één keer pushen en de
-site werkt weer, zonder database, PHP of onderhoud.
+site werkt weer, zonder database en zonder onderhoud. Alleen het contactformulier
+gebruikt één los PHP-bestand (`contact.php`).
 
 ## Structuur
 
@@ -16,6 +17,7 @@ index.html                 Home (hero, probleem, oplossing, pijlers, stappenplan
 detalles-tecnicos.html     Technische details
 news.html                  News / persberichten
 contact.html               Contact + formulier
+contact.php                Formulierafhandeling: valideert en mailt naar stefan@
 blog/, contact/,           Redirects voor de oude WordPress-URL's
 detalles-tecnicos/         (bijv. /contact/ -> /contact.html)
 assets/css/style.css       Volledige huisstijl (zwart + goud #f8a818)
@@ -23,6 +25,7 @@ assets/js/main.js          Mobiel menu, scroll-reveal, terug-naar-boven, formuli
 assets/img/                Originele beeldbestanden van de site + logo-varianten
 CNAME                      taquillasbaleares.es (voor GitHub Pages)
 .nojekyll                  Bestanden worden 1-op-1 geserveerd
+.htaccess                  index.html vóór index.php, caching van beeld (Xel/Apache)
 ```
 
 ## Lokaal bekijken
@@ -59,15 +62,50 @@ Vink in GitHub Pages *Enforce HTTPS* aan zodra de DNS propageert.
 **Andere host** (Netlify, Cloudflare Pages, eigen server): sleep de map of wijs de
 document root naar deze map. Er is geen build-stap.
 
+### Uploaden via FTP naar Xel
+
+1. Leeg eerst de webroot (of gebruik een lege map). Een achtergebleven WordPress
+   `index.php` of `.htaccess` kan anders roet in het eten gooien.
+2. Pak de zip uit en upload de inhoud van de map (niet de map zelf).
+3. Controleer daarna:
+   - `https://taquillasbaleares.es/` toont de nieuwe site
+   - `https://taquillasbaleares.es/contact.php` met de hand openen geeft een
+     redirect terug naar `contact.html` (dus geen 404 en geen PHP-fout)
+   - het formulier één keer echt testen en de mail in de inbox controleren
+4. Geeft de site een 500-fout, verwijder dan `.htaccess` en probeer opnieuw.
+
 ## Wat is er aangepast
 
 - Volledig responsive, met mobiel menu.
 - Semantische HTML, skip-link, focus-styling en `prefers-reduced-motion`.
-- Contactformulier werkt zonder server: het opent de mailclient met een voorgevuld
-  bericht aan `stefan@taquillasbaleares.es`. Wil je echte verzending, koppel dan een
-  service als Formspree of een eigen endpoint in `assets/js/main.js`.
+- Contactformulier: `contact.html` post naar `contact.php`. Dat bestand valideert,
+  blokkeert spam (honingpotveld + tijdcontrole) en verstuurt de inzending met
+  `mail()` naar `stefan@taquillasbaleares.es`, met de bezoeker als `Reply-To`.
+  Zonder PHP (bijv. een pure statische host) valt het formulier automatisch terug
+  op de mailclient van de bezoeker (`mailto:`), zodat er altijd iets gebeurt.
 - Oude URL's (`/blog/`, `/contact/`, `/detalles-tecnicos/`) redirecten naar de
   nieuwe pagina's, zodat bestaande links en zoekresultaten blijven werken.
+
+## Contactformulier (`contact.php`)
+
+Bovenaan het bestand staan de instellingen:
+
+```php
+$TO             = 'stefan@taquillasbaleares.es';   // ontvanger
+$FROM           = 'no-reply@taquillasbaleares.es'; // afzender
+$SUBJECT_PREFIX = '[Web] ';
+$USE_ENVELOPE   = true;   // '-f afzender' meegeven aan sendmail
+$MIN_SECONDS    = 3;      // sneller ingevuld = spam
+$MAX_AGE        = 7200;   // formulier ouder dan 2 uur = verlopen
+$HONEYPOT       = 'website';
+```
+
+- Antwoordt met JSON wanneer het verzoek via `fetch` binnenkomt, en met een
+  redirect (`contact.html?enviado=1` / `?error=1`) wanneer JavaScript uit staat.
+- Verzendt vanaf `no-reply@taquillasbaleares.es`, dat via de bestaande SPF-record
+  (`v=spf1 include:spf.xel.nl -all`) bij Xel mag verzenden.
+- Komt de mail niet aan, kijk dan in de spammap en in het Xel-logboek. Helpt dat
+  niet, zet `$USE_ENVELOPE` op `false` of vervang `mail()` door SMTP.
 
 ## Tekstueel
 

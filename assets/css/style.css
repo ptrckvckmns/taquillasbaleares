@@ -273,6 +273,11 @@ form { margin: 0; }
 .consent { display: flex; gap: 12px; align-items: flex-start; font-size: .88rem; }
 .consent input { width: auto; margin-top: 4px; }
 .form-note { font-size: .84rem; color: var(--grey-500); }
+/* Honingpot: verborgen voor bezoekers, zichtbaar voor bots */
+.hp-field {
+  position: absolute; left: -9999px; top: auto; width: 1px; height: 1px;
+  overflow: hidden; opacity: 0; pointer-events: none;
+}
 .form-status {
   display: none; margin-top: 18px; padding: 14px 18px; border-radius: var(--radius);
   font-size: .92rem; background: #eaf7f0; color: #14663f; border: 1px solid #bfe6d1;
