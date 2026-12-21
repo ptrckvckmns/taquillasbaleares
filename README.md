@@ -102,10 +102,44 @@ $HONEYPOT       = 'website';
 
 - Antwoordt met JSON wanneer het verzoek via `fetch` binnenkomt, en met een
   redirect (`contact.html?enviado=1` / `?error=1`) wanneer JavaScript uit staat.
-- Verzendt vanaf `no-reply@taquillasbaleares.es`, dat via de bestaande SPF-record
-  (`v=spf1 include:spf.xel.nl -all`) bij Xel mag verzenden.
-- Komt de mail niet aan, kijk dan in de spammap en in het Xel-logboek. Helpt dat
-  niet, zet `$USE_ENVELOPE` op `false` of vervang `mail()` door SMTP.
+- Verzendt vanaf `no-reply@taquillasbaleares.es`.
+- Komt de mail niet aan, kijk dan in de spammap. Helpt dat niet, zet
+  `$USE_ENVELOPE` op `false` of vervang `mail()` door SMTP.
+
+### Hosting: Easyhost/Combell + mail bij Xel
+
+De site draait op **Easyhost/Combell** (`5.134.6.159`, `linweb529.webhosting.be`),
+terwijl DNS en mail bij **Xel** blijven (`ns*.xel.nl`, `mx*.xel.nl`).
+
+Dat geeft één aandachtspunt: het formulier verstuurt vanaf het Easyhost-IP, maar de
+ontvangende Xel-mailserver controleert de SPF-record van het domein:
+
+```
+550 5.7.23 Recipient address rejected: SPF fail - not authorized
+```
+
+Daarom moet de bestaande SPF-record **aangepast** worden (niet een tweede toevoegen):
+
+```
+v=spf1 include:spf.xel.nl include:_spf.easyhost.be -all
+```
+
+- `include:spf.xel.nl` blijft nodig: daarmee blijven uitgaande mails via Xel
+  (webmail, Outlook, Imap) werken.
+- `include:_spf.easyhost.be` dekt `5.134.0.0/21`, waar het web-IP in valt.
+- Nooit een tweede `v=spf1`-TXT-record aanmaken: twee SPF-records geven `permerror`
+  en dan faalt SPF voor het hele domein.
+- Terugdraaien kan altijd: zet de oude waarde
+  `v=spf1 include:spf.xel.nl -all` terug.
+- MX, A, AAAA en de `domain-verification`-TXT-records hoeven niet aangepast te
+  worden; het ontvangen van mail blijft ongewijzigd.
+
+Controle na het aanpassen (TTL is 1200 s, dus na ~20 minuten):
+
+```bash
+dig +short TXT taquillasbaleares.es @1.1.1.1 | grep spf
+# moet precies één regel geven met beide includes
+```
 
 ## Tekstueel
 
