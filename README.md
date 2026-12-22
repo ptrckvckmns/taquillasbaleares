@@ -80,7 +80,8 @@ document root naar deze map. Er is geen build-stap.
 - Semantische HTML, skip-link, focus-styling en `prefers-reduced-motion`.
 - Contactformulier: `contact.html` post naar `contact.php`. Dat bestand valideert,
   blokkeert spam (honingpotveld + tijdcontrole) en verstuurt de inzending met
-  `mail()` naar `stefan@taquillasbaleares.es`, met de bezoeker als `Reply-To`.
+  `mail()` naar `$TO` (nu `patrick.veeckmans@gmail.com`, tijdelijk testadres),
+  met de bezoeker als `Reply-To`.
   Zonder PHP (bijv. een pure statische host) valt het formulier automatisch terug
   op de mailclient van de bezoeker (`mailto:`), zodat er altijd iets gebeurt.
 - Oude URL's (`/blog/`, `/contact/`, `/detalles-tecnicos/`) redirecten naar de
@@ -91,8 +92,8 @@ document root naar deze map. Er is geen build-stap.
 Bovenaan het bestand staan de instellingen:
 
 ```php
-$TO             = 'stefan@taquillasbaleares.es';   // ontvanger
-$FROM           = 'no-reply@taquillasbaleares.es'; // afzender
+$TO             = 'patrick.veeckmans@gmail.com';   // ontvanger (tijdelijk testadres)
+$FROM           = 'stefan@taquillasbaleares.es';   // afzender (bestaat als mailbox bij Xel)
 $SUBJECT_PREFIX = '[Web] ';
 $USE_ENVELOPE   = true;   // '-f afzender' meegeven aan sendmail
 $MIN_SECONDS    = 3;      // sneller ingevuld = spam
@@ -102,7 +103,8 @@ $HONEYPOT       = 'website';
 
 - Antwoordt met JSON wanneer het verzoek via `fetch` binnenkomt, en met een
   redirect (`contact.html?enviado=1` / `?error=1`) wanneer JavaScript uit staat.
-- Verzendt vanaf `no-reply@taquillasbaleares.es`.
+- Verzendt vanaf `stefan@taquillasbaleares.es` (een bestaand adres, dus bounces
+  komen nu ook echt aan — handig bij het debuggen).
 - Komt de mail niet aan, kijk dan in de spammap. Helpt dat niet, zet
   `$USE_ENVELOPE` op `false` of vervang `mail()` door SMTP.
 
@@ -159,9 +161,13 @@ opruimen of laten staan maakt geen enkel verschil zolang de NS bij Xel liggen.
 
 Bekende beperkingen (niet blokkerend):
 
-- `no-reply@taquillasbaleares.es` bestaat niet als mailbox bij Xel; dat mag
-  (het is alleen de afzender), maar een bounce komt dan nergens aan. Handiger is
-  om `$FROM` in `contact.php` op een bestaand adres te zetten (bijv. `stefan@`).
+- Het ontvangstadres staat nu op `patrick.veeckmans@gmail.com` (tijdelijk om te
+  testen). Zodra alles werkt het `$TO` terugzetten op
+  `stefan@taquillasbaleares.es`.
+- Bij een extern ontvangstadres (Gmail) is de relay-include hieronder **extra**
+  belangrijk: Gmail vereist SPF of DKIM. Met een SPF-`fail` en geen DKIM
+  (want de Combell-relay ondertekent niet) wordt de mail geweigerd of in de
+  spammap gezet.
 - Er is nog geen DKIM en geen DMARC; zie de stap hieronder.
 - Het IPv6-adres van de site (`2a00:1c98:1000:11c3:0:2:727d:254c`) staat in geen
   enkele include; het formulier mailt via IPv4, dus dat is nu geen probleem, maar
