@@ -14,8 +14,8 @@
 
 /* ---------- Instellingen ---------- */
 
-$TO             = 'patrick.veeckmans@gmail.com';   // ontvanger
-$FROM           = 'stefan@taquillasbaleares.es'; // afzender (zelfde domein als de mail)
+$TO             = 'stefan@taquillasbaleares.es';   // ontvanger
+$FROM           = 'no-reply@taquillasbaleares.es'; // afzender (zelfde domein als de mail)
 $SUBJECT_PREFIX = '[Web] ';
 $USE_ENVELOPE   = true;   // zet '-f afzender' mee aan sendmail; zet op false bij problemen
 
