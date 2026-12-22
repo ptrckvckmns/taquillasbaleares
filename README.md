@@ -162,11 +162,56 @@ Bekende beperkingen (niet blokkerend):
 - `no-reply@taquillasbaleares.es` bestaat niet als mailbox bij Xel; dat mag
   (het is alleen de afzender), maar een bounce komt dan nergens aan. Handiger is
   om `$FROM` in `contact.php` op een bestaand adres te zetten (bijv. `stefan@`).
-- Er is geen DKIM en geen DMARC. DMARC toevoegen kan later
-  (`v=DMARC1; p=none; rua=mailto:stefan@taquillasbaleares.es`).
+- Er is nog geen DKIM en geen DMARC; zie de stap hieronder.
 - Het IPv6-adres van de site (`2a00:1c98:1000:11c3:0:2:727d:254c`) staat in geen
   enkele include; het formulier mailt via IPv4, dus dat is nu geen probleem, maar
   het is wel een aandachtspunt als de host ooit enkel IPv6 gebruikt.
+
+### DMARC toevoegen (zelf te doen, 5 minuten)
+
+DMARC is één TXT-record erbij en kan geen kwaad zolang het beleid `p=none` is:
+ontvangende partijen sturen dan alleen rapporten, ze blokkeren niets.
+
+- Inloggen op [mijn.xel.nl](https://mijn.xel.nl/) → linkermenu **Domein** →
+  **DNS beheer** → blauwe knop **Record toevoegen** → type **TXT**.
+- **Naam**: `_dmarc` (het domein niet meetypen; Xel vult dat zelf aan).
+- **Waarde**: `v=DMARC1; p=none; rua=mailto:stefan@taquillasbaleares.es`
+- Onderaan **Volgende** → `akkoord` typen → opslaan. Verwerking duurt
+  gemiddeld 20 minuten.
+
+Wat het oplevert:
+
+- `p=none` = alleen rapportage. Je gewone mail en het formulier blijven gewoon
+  werken; je krijgt overzichten van o.a. Gmail en Outlook binnen.
+- Komt de mail door SPF (afzender eindigt op `@taquillasbaleares.es`), dan is
+  DMARC geslaagd — DKIM is daarvoor **niet** nodig.
+- Er mag precies **één** TXT-record op `_dmarc` staan.
+- Later strenger kan: `p=quarantine` of `p=reject`, maar pas nadat de rapporten
+  laten zien dat SPF voor alle afzenders klopt.
+
+Controle:
+
+```bash
+dig +short TXT _dmarc.taquillasbaleares.es @1.1.1.1
+# moet één regel geven die met v=DMARC1 begint
+```
+
+### DKIM: niet zelf te doen
+
+Een DKIM-sleutel hoort bij de partij die de mail verstuurt; je kunt in DNS
+alleen de publieke sleutel publiceren die je van die partij krijgt.
+
+- **Mail via Xel** (webmail, Outlook, IMAP): Xel genereert de DKIM-sleutels bij
+  het *veiligheidspakket*; zonder dat pakket kan de Xel-servicedesk DKIM voor je
+  aanzetten. Xel geeft dan een selector door, en daarbij hoort een TXT-record op
+  `<selector>._domainkey` met de publieke sleutel — dat voeg je toe zoals
+  hierboven.
+- **Mail via het formulier** (`mail()` op Easyhost/Combell): die relay tekent
+  niet, dus hiervoor bestaat geen DKIM-record. Alternatief is mailen via
+  `smtp-auth.mailprotect.be` (poort 465/587) met een mailbox die je in het
+  Easyhost-paneel aanmaakt — dat raadt Combell zelf aan.
+
+Praktisch: DMARC met `p=none` werkt al met SPF alleen, dus DKIM mag wachten.
 
 ## Tekstueel
 
