@@ -121,12 +121,23 @@ ontvangende Xel-mailserver controleert de SPF-record van het domein:
 Daarom moet de bestaande SPF-record **aangepast** worden (niet een tweede toevoegen):
 
 ```
-v=spf1 include:spf.xel.nl include:_spf.easyhost.be -all
+v=spf1 include:spf.xel.nl include:_spf.easyhost.be include:_spf.relay.mailprotect.be -all
 ```
 
 - `include:spf.xel.nl` blijft nodig: daarmee blijven uitgaande mails via Xel
   (webmail, Outlook, Imap) werken.
-- `include:_spf.easyhost.be` dekt `5.134.0.0/21`, waar het web-IP in valt.
+- `include:_spf.easyhost.be` dekt `5.134.0.0/21`, waar het web-IP (`5.134.6.159`)
+  in valt.
+- `include:_spf.relay.mailprotect.be` is de belangrijkste: `mail()` op de gedeelde
+  Combell-hosting verstuurt **niet** vanaf het web-IP maar via de relay
+  `relay.webhosting.be` (= `217.21.190.8` en `217.21.190.12`, PTR
+  `relay-ix.mailprotect.be` / `relay-r12.mailprotect.be`). Die twee IP's zitten
+  níet in `_spf.easyhost.be` (dat heeft alleen `ip4:217.21.190.5`), wél in
+  `_spf.relay.mailprotect.be` (`ip4:217.21.190.0/26`). Zonder deze include blijft
+  SPF dus falen voor het formulier, ook al staat `_spf.easyhost.be` erin.
+  Combell schrijft dat zelf ook voor in "Send outgoing mail in an authenticated
+  way with site". Let op: die include heeft `?all` als afsluiter, dus hij kan
+  nooit voor een `fail` zorgen — hij maakt alleen extra IP's geldig.
 - Nooit een tweede `v=spf1`-TXT-record aanmaken: twee SPF-records geven `permerror`
   en dan faalt SPF voor het hele domein.
 - Terugdraaien kan altijd: zet de oude waarde
@@ -138,8 +149,24 @@ Controle na het aanpassen (TTL is 1200 s, dus na ~20 minuten):
 
 ```bash
 dig +short TXT taquillasbaleares.es @1.1.1.1 | grep spf
-# moet precies één regel geven met beide includes
+# moet precies één regel geven met de drie includes
 ```
+
+**Cloudflare staat hier volledig buiten.** De NS-records van het domein zijn
+`ns1.xel.nl`, `ns2.xel.nl` en `ns3.xel.nl`; de Cloudflare-nameservers kennen de
+zone niet (`REFUSED`). Er staan dus geen Cloudflare-records in het DNS-pad, en
+opruimen of laten staan maakt geen enkel verschil zolang de NS bij Xel liggen.
+
+Bekende beperkingen (niet blokkerend):
+
+- `no-reply@taquillasbaleares.es` bestaat niet als mailbox bij Xel; dat mag
+  (het is alleen de afzender), maar een bounce komt dan nergens aan. Handiger is
+  om `$FROM` in `contact.php` op een bestaand adres te zetten (bijv. `stefan@`).
+- Er is geen DKIM en geen DMARC. DMARC toevoegen kan later
+  (`v=DMARC1; p=none; rua=mailto:stefan@taquillasbaleares.es`).
+- Het IPv6-adres van de site (`2a00:1c98:1000:11c3:0:2:727d:254c`) staat in geen
+  enkele include; het formulier mailt via IPv4, dus dat is nu geen probleem, maar
+  het is wel een aandachtspunt als de host ooit enkel IPv6 gebruikt.
 
 ## Tekstueel
 
